@@ -1,222 +1,170 @@
-# Smart Study Monitor
+# ExamGuard
 
-A webcam-based study monitoring application that helps detect common distractions while a person is studying. It uses computer vision to detect:
-
-- sleepy behavior (eyes closed for too long)
-- face covering / hidden face
-- phone usage
-
-When a distraction is detected, the app shows a warning on screen and plays an alarm sound.
+**ExamGuard** is a real-time, webcam-based AI study and focus monitoring desktop application built with Python, OpenCV, MediaPipe FaceMesh, and YOLOv8. It monitors common distractions while studying or preparing for exams, displays live visual alerts, and plays audio reminders.
 
 ---
 
 ## Features
 
-- Real-time webcam monitoring
-- Face mesh detection for eye and face analysis
-- YOLO object detection for cell phone detection
-- Visual warnings on screen
-- Audio alerts for sleep, face cover, and phone usage
-- Works in a local desktop environment with a webcam
+- **Mobile Phone Detection:** Uses a pre-trained YOLOv8n (`yolov8n.pt`) model to detect cell phones in the camera frame and trigger an alert (`PUT THE PHONE AWAY!`).
+- **Temporal Mouth Movement Detection:** Uses multi-frame geometric and oscillatory analysis (`mouth_detector.py`) over MediaPipe FaceMesh landmarks to detect speaking, laughing, and exaggerated mouth movements while suppressing static closed smiles and static toothy smiles.
+- **Gaze / Looking Away Detection:** Tracks horizontal head orientation using symmetric facial landmarks to detect sustained left/right turns (`FOCUS ON SCREEN!`).
+- **Sleep / Eyes-Closed Detection:** Monitors eye aspect ratio across consecutive frames (`WAKE UP & STUDY!`).
+- **Face Covered / Missing Detection:** Alerts when no face is visible for a sustained period (`DONT COVER YOUR FACE!`).
+- **Prioritized Audio Alerts & Cooldowns:** Plays distinct MP3 alerts for each event with priority ordering and cooldown handling to prevent overlapping spam.
+- **Windows Camera Backend Fallback:** Automatically tries `cv2.CAP_DSHOW`, `cv2.CAP_MSMF`, and `cv2.CAP_ANY` across camera indices `0` and `1`, verifies frame reads, releases failed handles, and logs diagnostic messages.
+- **Interactive Controls:** Resizable window that maximizes on startup on Windows, fullscreen toggle (`F`), and clean exit (`Q` or `Esc`).
+
+---
+
+## Technologies Used
+
+- **Python 3.11** (recommended; validated with Python 3.11.9)
+- **OpenCV (`opencv-python`)** — Webcam capture, frame rendering, window controls
+- **MediaPipe & cvzone** — Facial landmark detection (`FaceMeshDetector`)
+- **Ultralytics YOLOv8 (`yolov8n.pt`)** — Real-time cell phone object detection
+- **Pygame (`pygame.mixer`)** — Audio alert playback
+- **PyInstaller** — Optional Windows executable packaging via `ExamGuard.spec`
 
 ---
 
 ## Project Structure
 
 ```text
-Smart_Study_Monitor-main/
-├── app.py
-├── alarm.mp3
-├── faudio.mp3
-├── paudio.mp3
-├── yolov8n.pt
-├── face_landmarker.task
-├── hand_landmarker.task
-└── README.md
+ExamGuard/
+├── app.py                   # Main application loop, UI overlays, camera fallback, and alarm logic
+├── mouth_detector.py        # Multi-frame temporal mouth movement detector
+├── test_mouth_detector.py   # Unit tests for mouth movement detection
+├── requirements.txt         # Python dependency list
+├── ExamGuard.spec           # PyInstaller build specification
+├── yolov8n.pt               # YOLOv8n object detection model
+├── face_landmarker.task     # MediaPipe Face Landmarker model
+├── hand_landmarker.task     # MediaPipe Hand Landmarker model
+├── alarm.mp3                # Sleep / eyes-closed alert sound
+├── chup.mp3                 # Talking / mouth movement alert sound
+├── idhardekh.mp3            # Looking-away alert sound
+├── paudio.mp3               # Phone detected alert sound
+├── faudio.mp3               # Face covered / missing alert sound
+├── .gitignore               # Git ignore rules
+├── .gitattributes           # Git attributes
+└── README.md                # Project documentation
 ```
-
-### Main files
-
-- `app.py` – Main application logic
-- `yolov8n.pt` – YOLO model used for object detection
-- `alarm.mp3`, `faudio.mp3`, `paudio.mp3` – sound files used for alerts
 
 ---
 
-## Requirements
+## Required Model Files and Audio Assets
 
-Before running the project, make sure you have:
+Keep the following files in the project root directory alongside `app.py`:
+
+- **Models:**
+  - `yolov8n.pt`
+  - `face_landmarker.task`
+  - `hand_landmarker.task`
+- **Audio alerts:**
+  - `alarm.mp3` (sleep warning)
+  - `chup.mp3` (talking / mouth movement warning)
+  - `idhardekh.mp3` (looking-away warning)
+  - `paudio.mp3` (phone detected warning)
+  - `faudio.mp3` (face covered / missing warning)
+
+---
+
+## Two Ways to Use ExamGuard
+
+### Option 1: Easy Way (Windows Executable — No Python Needed)
+
+1. Go to the **Releases** page on GitHub and download **`ExamGuard-Windows.zip`**.
+2. Right-click `ExamGuard-Windows.zip` and choose **Extract All...**.
+3. Open the extracted **`ExamGuard`** folder and double-click **`ExamGuard.exe`**.
+
+All required models (`yolov8n.pt`, `face_landmarker.task`, `hand_landmarker.task`), audio alerts, and runtime libraries are already bundled inside the folder.
+
+---
+
+### Option 2: Developer / Run from Source
+
+#### Prerequisites
 
 - Windows 10 or 11
-- A working webcam
-- Speaker or audio output enabled
-- Python 3.11 installed
+- Working webcam and speakers/headphones
+- **Python 3.11** (recommended for compatibility with `pygame` and `mediapipe`)
 
-Important:
+#### Setup
 
-- Python 3.14 may fail with `pygame` due to compatibility issues.
-- The project was validated successfully with Python 3.11.
+1. Clone or download this repository and open PowerShell in the project directory:
+
+   ```powershell
+   cd "path\to\ExamGuard"
+   ```
+
+2. Create and activate a virtual environment:
+
+   ```powershell
+   py -3.11 -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   ```
+
+3. Upgrade `pip` and install dependencies:
+
+   ```powershell
+   python -m pip install --upgrade pip
+   python -m pip install -r requirements.txt
+   ```
+
+4. Ensure all required model files (`yolov8n.pt`, `face_landmarker.task`, `hand_landmarker.task`) and audio alert files (`alarm.mp3`, `chup.mp3`, `idhardekh.mp3`, `paudio.mp3`, `faudio.mp3`) remain in the project root folder alongside `app.py`.
+
+5. Run ExamGuard:
+
+   ```powershell
+   python app.py
+   ```
+
+### Controls
+
+- **`F`** — Toggle fullscreen mode
+- **`Q`** or **`Esc`** — Quit the application cleanly
+- Closing the window (`X`) also exits and releases the camera and audio resources
+
+### Optional: Building a Windows Executable
+
+You can package ExamGuard as a Windows `onedir` bundle using the included PyInstaller spec:
+
+```powershell
+python -m PyInstaller --noconfirm ExamGuard.spec
+```
+
+The output will be created in `dist\ExamGuard\ExamGuard.exe`.
 
 ---
 
-## Installation
+## How to Run Tests
 
-### 1) Install Python 3.11
-
-If you do not already have Python 3.11, install it from:
-
-- https://www.python.org/downloads/release/python-3119/
-
-or via winget:
+Run the synthetic landmark behavioral tests for `mouth_detector.py`:
 
 ```powershell
-winget install --id Python.Python.3.11 -e --source winget
+python -m unittest test_mouth_detector.py -v
 ```
 
-### 2) Open a terminal in the project folder
-
-```powershell
-cd "C:\path\to\Smart_Study_Monitor-main"
-```
-
-### 3) Create a virtual environment (recommended)
-
-```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\activate
-```
-
-### 4) Install dependencies
-
-```powershell
-py -3.11 -m pip install --upgrade pip
-py -3.11 -m pip install opencv-python cvzone ultralytics pygame mediapipe
-```
-
-If you are using the virtual environment, this command is enough:
-
-```powershell
-python -m pip install --upgrade pip
-python -m pip install opencv-python cvzone ultralytics pygame mediapipe
-```
+These tests verify:
+- Normal closed smiling does not trigger an alert
+- Static open/toothy smiling does not trigger an alert
+- Single-frame mouth-open spikes do not trigger an alert
+- Normal speaking triggers an alert once per episode
+- Laughing (wide/corner-lifted with oscillation) triggers an alert once per episode
+- Loud/exaggerated speaking triggers an alert once per episode
+- Cooldown and re-triggering work properly after returning to rest
 
 ---
 
-## How to Run
+## Important Webcam and Privacy Information
 
-From the project folder:
-
-```powershell
-cd "C:\path\to\Smart_Study_Monitor-main"
-py -3.11 app.py
-```
-
-If your virtual environment is active:
-
-```powershell
-python app.py
-```
-
-The camera window will open. Press `Q` to quit.
-
----
-
-## What the App Does
-
-The application continuously checks three conditions:
-
-1. Sleep detection
-   - Detects whether the user’s eyes remain closed for too long.
-   - Shows a warning like “WAKE UP & STUDY!”
-
-2. Face cover detection
-   - Detects if the face is hidden or partially covered.
-   - Shows a warning like “DONT COVER YOUR FACE!”
-
-3. Phone detection
-   - Uses YOLO to detect a mobile phone in the frame.
-   - Shows a warning like “PUT THE PHONE AWAY!”
-
-If one of these events is detected, the app plays an alarm sound.
-
----
-
-## Troubleshooting
-
-### ModuleNotFoundError: No module named 'cv2'
-
-Install OpenCV:
-
-```powershell
-py -3.11 -m pip install opencv-python
-```
-
-### ModuleNotFoundError: No module named 'cvzone'
-
-Install the missing package:
-
-```powershell
-py -3.11 -m pip install cvzone
-```
-
-### ModuleNotFoundError: No module named 'mediapipe'
-
-Install MediaPipe:
-
-```powershell
-py -3.11 -m pip install mediapipe
-```
-
-### pygame compatibility issues
-
-Use Python 3.11 instead of Python 3.14.
-
-Example:
-
-```powershell
-py -3.11 app.py
-```
-
-### Webcam not opening
-
-- Make sure the webcam is connected and not already used by another app.
-- Check Windows privacy settings for camera access.
-- Try closing other apps that may be using the camera.
-
-### Audio not playing
-
-Make sure:
-
-- speakers are connected
-- volume is on
-- the following files exist in the project folder:
-  - `alarm.mp3`
-  - `faudio.mp3`
-  - `paudio.mp3`
-
----
-
-## Notes
-
-- This project relies on GPU/CPU inference for face detection and object detection.
-- The YOLO model file `yolov8n.pt` must remain in the project folder.
-- The app is intended for local use and is most effective in a quiet environment with stable lighting.
+- **Local processing only:** All webcam frames are processed locally on your device in real time. ExamGuard does **not** record, save, or upload video or images.
+- **No microphone recording:** ExamGuard uses camera-based facial landmarks only and does **not** record or analyze microphone audio. Because visual landmarks measure mouth *movement* rather than acoustic *volume*, quiet vs. loud speech cannot be separated by decibels without explicit audio input.
+- **Camera permissions (Windows):** Ensure **Settings → Privacy & security → Camera → Let desktop apps access your camera** is enabled, and close other apps (Zoom, Meet, Teams, Camera app) that may lock the webcam.
+- **Mouth detection note:** Mouth movement alone does not prove suspicious activity; it is intended as a lightweight study-focus reminder.
 
 ---
 
 ## License
 
-This project is provided as-is for educational or personal use. Please check the repository or original source for any license restrictions before commercial use.
-
----
-
-## Quick Start
-
-```powershell
-cd "C:\path\to\Smart_Study_Monitor-main"
-py -3.11 -m pip install --upgrade pip
-py -3.11 -m pip install opencv-python cvzone ultralytics pygame mediapipe
-py -3.11 app.py
-```
-
-If everything is set correctly, the webcam monitoring window should open and begin alerting when distractions are detected.
+Provided as-is for educational and personal use.
